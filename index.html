@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<title>Home Clock · Castelldefels</title>
+<style>
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #08101c; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { transition: background 1.2s ease; }
+
+  #scene {
+    position: relative; width: 100%; height: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 82% 18%, rgba(255,255,255,.08), transparent 18%),
+      linear-gradient(135deg, #0c1f35 0%, #101a2a 48%, #080b12 100%);
+  }
+  body.day #scene {
+    background:
+      radial-gradient(circle at 82% 18%, rgba(255,216,120,.19), transparent 18%),
+      linear-gradient(135deg, #163a59 0%, #12283d 48%, #0b121c 100%);
+  }
+  body.sunset #scene {
+    background:
+      radial-gradient(circle at 82% 22%, rgba(255,170,95,.23), transparent 20%),
+      linear-gradient(135deg, #4a2630 0%, #273047 52%, #0b1019 100%);
+  }
+  body.night #scene {
+    background:
+      radial-gradient(circle at 82% 18%, rgba(170,190,255,.12), transparent 18%),
+      linear-gradient(135deg, #0b1730 0%, #0b1223 48%, #05070d 100%);
+  }
+  body.late-night #scene {
+    filter: brightness(.63);
+  }
+
+  #stars { position:absolute; inset:0; opacity:0; transition:opacity 1s ease; }
+  body.night #stars, body.late-night #stars { opacity:.58; }
+  .star {
+    position:absolute; width:2px; height:2px; border-radius:50%;
+    background:#fff; opacity:.45;
+    animation: twinkle 4s ease-in-out infinite;
+  }
+  @keyframes twinkle { 0%,100%{opacity:.2} 50%{opacity:.8} }
+
+  #layout {
+    position: relative; z-index: 2;
+    width: 100%; height: 100%;
+    display: -webkit-flex; display:flex;
+    -webkit-flex-direction: row; flex-direction: row;
+    -webkit-align-items: stretch; align-items: stretch;
+    padding: 5.5vh 5.2vw;
+  }
+
+  #left, #right {
+    display: -webkit-flex; display:flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    -webkit-justify-content: center; justify-content:center;
+  }
+  #left { width: 58%; padding-right: 3vw; text-align:center; -webkit-align-items:center; align-items:center; }
+  #right { width: 42%; padding-left: 3vw; border-left: 1px solid rgba(255,255,255,.09); }
+
+  #time {
+    font-size: 34.1vh;
+    line-height: .78;
+    font-weight: 180;
+    letter-spacing: -1.5vh;
+    white-space: nowrap;
+    margin-left: 0;
+    text-shadow: 0 0 32px rgba(255,255,255,.06);
+  }
+  #date {
+    margin-top: 5vh;
+    font-size: 5.2vh;
+    line-height: 1.25;
+    font-weight: 500;
+    letter-spacing: .02em;
+  }
+  #year {
+    display:block; margin-top: .7vh; font-size: 3.2vh;
+    letter-spacing:.2em; text-transform:uppercase; opacity:.42;
+  }
+
+  #weatherTop {
+    display: -webkit-flex; display:flex;
+    -webkit-align-items:center; align-items:center;
+  }
+  #weatherIcon {
+    width: 15vh; height: 15vh; margin-right: 2.3vw;
+    -webkit-flex: 0 0 auto; flex:0 0 auto;
+    filter: drop-shadow(0 0 16px rgba(255,255,255,.12));
+  }
+  #temp {
+    font-size: 13.5vh; line-height:.9; font-weight:220;
+    letter-spacing:-.4vh;
+  }
+  #condition {
+    margin-top:1.2vh; font-size:3.1vh; opacity:.78;
+  }
+  #feels {
+    margin-top:.6vh; font-size:2.25vh; opacity:.42;
+  }
+
+  #stats {
+    margin-top: 4.8vh;
+    display:grid; grid-template-columns: 1fr 1fr;
+    column-gap: 2.6vw; row-gap: 2.3vh;
+  }
+  .stat {
+    padding-top:1.6vh;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .label {
+    font-size:1.75vh; text-transform:uppercase; letter-spacing:.16em; opacity:.35;
+  }
+  .value {
+    margin-top:.55vh; font-size:2.65vh; font-weight:500;
+  }
+
+  #forecast {
+    margin-top: 4.4vh;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.1vw;
+  }
+  .dayCard {
+    background: rgba(255,255,255,.045);
+    border:1px solid rgba(255,255,255,.055);
+    border-radius: 18px;
+    padding: 1.7vh 1vw 1.4vh;
+    text-align:center;
+  }
+  .dayName {
+    font-size:1.75vh; opacity:.48; text-transform:uppercase; letter-spacing:.1em;
+  }
+  .miniIcon { width:4.8vh; height:4.8vh; margin:1vh auto .5vh; }
+  .temps { font-size:2.25vh; }
+  .temps span { opacity:.42; }
+
+  #status {
+    position:absolute; z-index:3; left:0; right:0; bottom:1.2vh;
+    text-align:center; font-size:1.55vh; opacity:.22;
+  }
+
+  .sunCore { transform-origin:50% 50%; animation:slowspin 40s linear infinite; }
+  .cloudMove { animation:cloudfloat 7s ease-in-out infinite; }
+  .rainDrop { animation:rain 1.2s linear infinite; }
+  .rainDrop.d2 { animation-delay:.4s; }
+  .rainDrop.d3 { animation-delay:.8s; }
+  @keyframes slowspin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes cloudfloat { 0%,100%{transform:translateX(0)} 50%{transform:translateX(3px)} }
+  @keyframes rain { 0%{transform:translateY(-2px);opacity:.2} 100%{transform:translateY(8px);opacity:.9} }
+
+  @media (orientation: portrait) {
+    #layout { -webkit-flex-direction:column; flex-direction:column; padding:4vh 6vw; }
+    #left, #right { width:100%; padding:0; border:0; }
+    #left { height:46%; }
+    #right { height:54%; border-top:1px solid rgba(255,255,255,.08); }
+    #time { font-size:21vw; letter-spacing:-1vw; text-align:center; margin:0; }
+    #date { margin-top:2vh; text-align:center; font-size:4vw; }
+    #weatherTop { justify-content:center; }
+    #weatherIcon { width:12vw; height:12vw; }
+    #temp { font-size:12vw; }
+    #condition { font-size:3.4vw; }
+    #feels { font-size:2.5vw; }
+    #stats { margin-top:2.2vh; }
+    .label { font-size:2vw; }
+    .value { font-size:3vw; }
+    #forecast { margin-top:2.5vh; }
+  }
+</style>
+</head>
+<body class="night">
+<div id="scene">
+  <div id="stars"></div>
+  <div id="layout">
+    <section id="left">
+      <div id="time">--:--</div>
+      <div id="date">Cargando…<span id="year"></span></div>
+    </section>
+
+    <section id="right">
+      <div id="weatherTop">
+        <div id="weatherIcon"></div>
+        <div>
+          <div id="temp">--°</div>
+          <div id="condition">Actualizando el tiempo…</div>
+          <div id="feels"></div>
+        </div>
+      </div>
+
+      <div id="stats">
+        <div class="stat"><div class="label">Máx / mín</div><div class="value" id="range">--° / --°</div></div>
+        <div class="stat"><div class="label">Viento</div><div class="value" id="wind">-- km/h</div></div>
+        <div class="stat"><div class="label">Humedad</div><div class="value" id="humidity">--%</div></div>
+        <div class="stat"><div class="label">Lluvia</div><div class="value" id="rain">--%</div></div>
+        <div class="stat"><div class="label">Amanecer</div><div class="value" id="sunrise">--:--</div></div>
+        <div class="stat"><div class="label">Atardecer</div><div class="value" id="sunset">--:--</div></div>
+      </div>
+
+      <div id="forecast"></div>
+    </section>
+  </div>
+  <div id="status"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LAT = 41.2800;
+  var LON = 1.9767;
+  var API = "https://api.open-meteo.com/v1/forecast" +
+    "?latitude=" + LAT +
+    "&longitude=" + LON +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
+    "&timezone=Europe%2FMadrid&forecast_days=4";
+
+  var days = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+  var months = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+  function two(n){ return n < 10 ? "0"+n : ""+n; }
+  function round(n){ return Math.round(Number(n)); }
+  function hhmm(iso){
+    if(!iso) return "--:--";
+    var p = iso.split("T");
+    return p.length > 1 ? p[1].substring(0,5) : "--:--";
+  }
+
+  function updateClock(){
+    var d = new Date();
+    document.getElementById("time").innerHTML = two(d.getHours()) + ":" + two(d.getMinutes());
+    document.getElementById("date").innerHTML =
+      days[d.getDay()] + ", " + d.getDate() + " de " + months[d.getMonth()] +
+      '<span id="year">' + d.getFullYear() + '</span>';
+    applyNightMode();
+  }
+
+  function applyNightMode(){
+    var h = new Date().getHours();
+    if(h >= 23 || h < 7) {
+      if(document.body.className.indexOf("late-night") === -1) {
+        document.body.className += " late-night";
+      }
+    } else {
+      document.body.className = document.body.className.replace(" late-night","");
+    }
+  }
+
+  function makeStars(){
+    var el = document.getElementById("stars");
+    var positions = [
+      [7,12],[15,24],[23,8],[31,18],[42,11],[51,27],[61,9],[72,22],[82,11],[91,26],
+      [12,58],[27,72],[46,63],[67,75],[84,58],[94,72]
+    ];
+    var s="", i;
+    for(i=0;i<positions.length;i++){
+      s += '<i class="star" style="left:'+positions[i][0]+'%;top:'+positions[i][1]+'%;animation-delay:'+(i%5)+'.4s"></i>';
+    }
+    el.innerHTML=s;
+  }
+
+  function svgIcon(code,isDay,small){
+    var cls = small ? 'miniIcon' : '';
+    var size = small ? '100%' : '100%';
+    var sun = '<g class="sunCore"><circle cx="50" cy="50" r="16" fill="#FFD76A"/><g stroke="#FFD76A" stroke-width="4" stroke-linecap="round"><path d="M50 12v10"/><path d="M50 78v10"/><path d="M12 50h10"/><path d="M78 50h10"/><path d="M23 23l7 7"/><path d="M70 70l7 7"/><path d="M23 77l7-7"/><path d="M70 30l7-7"/></g></g>';
+    var moon = '<path d="M64 24c-18 4-29 22-22 39 7 17 28 24 43 13-24 1-38-28-21-52z" fill="#DCE6FF"/>';
+    var cloud = '<g class="cloudMove"><path d="M29 68h45c10 0 18-7 18-16s-8-16-18-16c-2 0-4 0-6 1-4-12-15-20-28-20-16 0-29 12-30 28-8 2-14 9-14 18 0 10 8 18 18 18h15z" fill="#EAF1F8" opacity=".92"/></g>';
+    var rain = '<g stroke="#70B8FF" stroke-width="4" stroke-linecap="round"><path class="rainDrop" d="M34 76l-5 10"/><path class="rainDrop d2" d="M53 76l-5 10"/><path class="rainDrop d3" d="M72 76l-5 10"/></g>';
+    var fog = '<g stroke="#D9E2EA" stroke-width="5" stroke-linecap="round" opacity=".75"><path d="M20 40h60"/><path d="M12 55h72"/><path d="M24 70h56"/></g>';
+    var snow = '<g stroke="#D8EEFF" stroke-width="4" stroke-linecap="round"><path d="M50 28v44"/><path d="M31 39l38 22"/><path d="M31 61l38-22"/></g>';
+    var bolt = '<path d="M54 53L40 76h11l-5 17 20-27H55l7-13z" fill="#FFD76A"/>';
+
+    var art = "";
+    if(code === 0) art = isDay ? sun : moon;
+    else if(code === 1) art = isDay ? sun : moon;
+    else if(code === 2) art = (isDay ? sun : moon) + cloud;
+    else if(code === 3) art = cloud;
+    else if(code === 45 || code === 48) art = fog;
+    else if(code >= 51 && code <= 67) art = cloud + rain;
+    else if((code >= 71 && code <= 77) || code === 85 || code === 86) art = cloud + snow;
+    else if(code >= 80 && code <= 82) art = (isDay ? sun : moon) + cloud + rain;
+    else if(code >= 95) art = cloud + bolt + rain;
+    else art = isDay ? sun : moon;
+
+    return '<svg class="'+cls+'" viewBox="0 0 100 100" width="'+size+'" height="'+size+'" aria-hidden="true">'+art+'</svg>';
+  }
+
+  function textFor(code,isDay){
+    if(code === 0) return isDay ? "Despejado" : "Noche despejada";
+    if(code === 1) return "Mayormente despejado";
+    if(code === 2) return "Parcialmente nuboso";
+    if(code === 3) return "Cubierto";
+    if(code === 45 || code === 48) return "Niebla";
+    if(code >= 51 && code <= 57) return "Llovizna";
+    if(code >= 61 && code <= 67) return "Lluvia";
+    if(code >= 71 && code <= 77) return "Nieve";
+    if(code >= 80 && code <= 82) return "Chubascos";
+    if(code === 85 || code === 86) return "Chubascos de nieve";
+    if(code >= 95) return "Tormenta";
+    return "Tiempo variable";
+  }
+
+  function setTheme(isDay,sunrise,sunset){
+    var now = new Date();
+    var mins = now.getHours()*60 + now.getMinutes();
+    var sr = hhmm(sunrise).split(":");
+    var ss = hhmm(sunset).split(":");
+    var srM = Number(sr[0])*60 + Number(sr[1]);
+    var ssM = Number(ss[0])*60 + Number(ss[1]);
+    var cls = isDay ? "day" : "night";
+    if(isDay && ((mins >= srM && mins <= srM+60) || (mins >= ssM-75 && mins <= ssM))) cls = "sunset";
+    document.body.className = cls;
+    applyNightMode();
+  }
+
+  function render(data,cached){
+    var c = data.current || {};
+    var d = data.daily || {};
+    var isDay = Number(c.is_day) === 1;
+    setTheme(isDay,d.sunrise[0],d.sunset[0]);
+
+    document.getElementById("weatherIcon").innerHTML = svgIcon(Number(c.weather_code),isDay,false);
+    document.getElementById("temp").innerHTML = round(c.temperature_2m) + "°";
+    document.getElementById("condition").innerHTML = textFor(Number(c.weather_code),isDay);
+    document.getElementById("feels").innerHTML = "Sensación " + round(c.apparent_temperature) + "°";
+    document.getElementById("range").innerHTML = round(d.temperature_2m_max[0]) + "° / " + round(d.temperature_2m_min[0]) + "°";
+    document.getElementById("wind").innerHTML = round(c.wind_speed_10m) + " km/h";
+    document.getElementById("humidity").innerHTML = round(c.relative_humidity_2m) + "%";
+    document.getElementById("rain").innerHTML = round(d.precipitation_probability_max[0]) + "%";
+    document.getElementById("sunrise").innerHTML = hhmm(d.sunrise[0]);
+    document.getElementById("sunset").innerHTML = hhmm(d.sunset[0]);
+
+    var f="", i, dt, dayName;
+    for(i=1;i<4;i++){
+      dt = new Date(d.time[i] + "T12:00:00");
+      dayName = days[dt.getDay()].substring(0,3);
+      f += '<div class="dayCard">' +
+        '<div class="dayName">'+dayName+'</div>' +
+        svgIcon(Number(d.weather_code[i]),true,true) +
+        '<div class="temps">'+round(d.temperature_2m_max[i])+'° <span>'+round(d.temperature_2m_min[i])+'°</span></div>' +
+      '</div>';
+    }
+    document.getElementById("forecast").innerHTML = f;
+
+    var now = new Date();
+    document.getElementById("status").innerHTML =
+      (cached ? "Último dato guardado" : "Actualizado " + two(now.getHours()) + ":" + two(now.getMinutes())) +
+      " · Castelldefels · Open-Meteo";
+  }
+
+  function loadWeather(){
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET",API,true);
+    xhr.timeout = 15000;
+    xhr.onreadystatechange = function(){
+      if(xhr.readyState !== 4) return;
+      if(xhr.status >= 200 && xhr.status < 300){
+        try{
+          var data = JSON.parse(xhr.responseText);
+          localStorage.setItem("homeClockWeatherV2",xhr.responseText);
+          render(data,false);
+        }catch(e){ fallback(); }
+      } else fallback();
+    };
+    xhr.onerror = fallback;
+    xhr.ontimeout = fallback;
+    xhr.send();
+  }
+
+  function fallback(){
+    var cached = localStorage.getItem("homeClockWeatherV2");
+    if(cached){
+      try{ render(JSON.parse(cached),true); return; }catch(e){}
+    }
+    document.getElementById("condition").innerHTML = "Sin conexión meteorológica";
+    document.getElementById("status").innerHTML = "Comprueba la conexión Wi‑Fi";
+  }
+
+  makeStars();
+  updateClock();
+  loadWeather();
+  setInterval(updateClock,1000);
+  setInterval(loadWeather,15*60*1000);
+}());
+</script>
+</body>
+</html>
