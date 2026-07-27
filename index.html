@@ -39,8 +39,12 @@
       linear-gradient(135deg, #0b1730 0%, #0b1223 48%, #05070d 100%);
   }
   body.late-night #scene {
-    filter: brightness(.63);
+    filter: brightness(.45);
   }
+  body.late-night #right{opacity:.22;transition:opacity .8s ease;}
+  body.late-night #status{opacity:.25;}
+  body.late-night #time{color:#F7F3E8;}
+  body.late-night #date{color:#E8E1D2;}
 
   #stars { position:absolute; inset:0; opacity:0; transition:opacity 1s ease; }
   body.night #stars, body.late-night #stars { opacity:.58; }
